@@ -17,6 +17,9 @@ software:
   - key: coolify
     label: Coolify (self-hosted PaaS)
     mise: false
+  - key: dokploy
+    label: Dokploy (self-hosted PaaS)
+    mise: false
   - key: node
     label: Node.js (mise)
     mise: true

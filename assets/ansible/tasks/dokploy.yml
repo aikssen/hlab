@@ -1,0 +1,39 @@
+---
+# Dokploy runs on Docker Swarm. Its installer can install Docker itself, but it
+# pins a hardcoded Docker version that has no package on newer Ubuntu, so the
+# playbook installs Docker BEFORE this file runs (tasks/docker.yml, gated on
+# dokploy too) — the installer then detects it and skips that step. Everything
+# else (Swarm init, network, Postgres/Redis/Traefik services) is left to the
+# installer. It refuses to run as a non-root user, so this keeps the play's
+# become: true instead of dropping to target_user like the CLI installers do.
+#
+# The installer is NOT idempotent: re-running it does `docker swarm leave --force`
+# and `docker network rm -f dokploy-network`, which would tear down every deployed
+# stack. It ships a separate `update` subcommand for that, so install and upgrade
+# are two distinct commands here (unlike Coolify, where re-running the installer
+# IS the documented upgrade path).
+- name: Check whether Dokploy is installed
+  ansible.builtin.command: docker service inspect dokploy
+  register: dokploy_check
+  changed_when: false
+  failed_when: false
+
+- name: Install Dokploy (official installer)
+  # ADVERTISE_ADDR pins the Swarm advertise address to the guest's LAN IP. Left
+  # unset, the installer curls ifconfig.io/icanhazip to guess it and gets the NAT
+  # gateway's PUBLIC address on a homelab network — an address the node does not
+  # own, so `docker swarm init` fails or advertises an unreachable endpoint.
+  # hlab's inventory always sets ansible_host to the guest IP. The installer is
+  # non-interactive and takes several minutes.
+  ansible.builtin.shell: curl -sSL https://dokploy.com/install.sh | sh
+  args:
+    executable: /bin/bash
+  environment:
+    ADVERTISE_ADDR: "{{ ansible_host }}"
+  when: dokploy_check.rc != 0
+
+- name: Update Dokploy to the latest version
+  ansible.builtin.shell: curl -sSL https://dokploy.com/install.sh | sh -s update
+  args:
+    executable: /bin/bash
+  when: dokploy_check.rc == 0 and (upgrade | bool)
