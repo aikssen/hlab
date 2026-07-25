@@ -5,6 +5,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Dokploy in the software catalog** — `--software dokploy` (or the provisioning
+  checklist) installs [Dokploy](https://dokploy.com), a self-hosted PaaS, via its
+  official installer. Selecting it also installs the Docker Engine: Dokploy's
+  installer can do that itself, but it asks `get.docker.com` for a hardcoded Docker
+  version that has no package on newer Ubuntu (26.04/resolute starts at 29.x), so
+  it aborted before initializing the Swarm; hlab installs Docker first (unpinned)
+  and the installer then skips its own step. The Swarm advertise address is pinned
+  to the guest's LAN IP, which the installer would otherwise guess by curling
+  ifconfig.io — returning the NAT gateway's public address on a homelab network.
+  `hlab {vm,ct} update --upgrade` runs the installer's `update` subcommand rather
+  than re-running the installer, which would tear down the Swarm and every deployed
+  stack. Note Dokploy binds ports 80, 443 and 3000, so it cannot share a guest with
+  Coolify.
+
 ## [0.10.5] - 2026-07-23
 
 ### Added

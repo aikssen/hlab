@@ -78,9 +78,14 @@
         lock_timeout: 300
       when: is_lxc | bool
 
+    # Dokploy pulls this in too: its installer would install Docker itself, but it
+    # asks get.docker.com for a HARDCODED version (28.5.0) that has no package on
+    # newer Ubuntu — on 26.04 (resolute) the repo starts at 29.x, so the install
+    # aborts and the Swarm init fails. Installing Docker here first (same script,
+    # unpinned) makes Dokploy's installer skip its own Docker step.
     - name: Docker Engine
       ansible.builtin.include_tasks: tasks/docker.yml
-      when: "'docker' in software"
+      when: "software | intersect(['docker', 'dokploy']) | length > 0"
 
     - name: Podman
       ansible.builtin.include_tasks: tasks/podman.yml
@@ -93,6 +98,10 @@
     - name: Coolify
       ansible.builtin.include_tasks: tasks/coolify.yml
       when: "'coolify' in software"
+
+    - name: Dokploy
+      ansible.builtin.include_tasks: tasks/dokploy.yml
+      when: "'dokploy' in software"
 
     - name: Claude Code
       ansible.builtin.include_tasks: tasks/claude-code.yml
